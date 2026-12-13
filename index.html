@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LingoStep — Yabancı Dil &amp; Ders Çalışma Uygulaması</title>
+  <meta name="theme-color" id="meta-theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LingoStep" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Live Update & Offline Banners -->
+  <div id="app-update-banner" class="app-update-banner hidden" role="status">
+    <div class="app-update-content">
+      <span>✨</span>
+      <span id="app-update-text">Yeni sürüm bulundu!</span>
+    </div>
+    <button type="button" class="btn btn-sm-light" id="app-update-now-btn">Şimdi Güncelle</button>
+  </div>
+
+  <div id="offline-banner" class="offline-banner hidden" role="status">
+    <span>📡 Çevrimdışı mod — çalışmaların yine kaydediliyor, bağlantı gelince güncellemeler kontrol edilecek.</span>
+  </div>
+
+  <!-- =========================================================
+       ONBOARDING / WELCOME & PLACEMENT WIZARD
+       ========================================================= -->
+  <div id="onboarding-screen" class="onboarding-screen hidden">
+    <div class="onboarding-card">
+      <div class="onboarding-brand">
+        <div class="brand-logo">🎓</div>
+        <div>
+          <h1 class="brand-name">LingoStep</h1>
+          <p class="brand-tagline">Seviyene ve sınıfına özel günlük dil &amp; ders koçun</p>
+        </div>
+      </div>
+
+      <div class="onboarding-stepper">
+        <div class="step-dot active" data-step="1">1</div>
+        <div class="step-line"></div>
+        <div class="step-dot" data-step="2">2</div>
+        <div class="step-line"></div>
+        <div class="step-dot" data-step="3">3</div>
+        <div class="step-line"></div>
+        <div class="step-dot" data-step="4">4</div>
+      </div>
+
+      <!-- Step 1: Name & Goal -->
+      <section id="ob-step-1" class="ob-step active">
+        <h2>Hoş geldin! Seni tanıyalım 👋</h2>
+        <p class="ob-subtitle">Sana özel günlük İngilizce etkinlikleri hazırlayabilmemiz için birkaç kısa soru soracağız.</p>
+
+        <div class="form-group">
+          <label for="ob-name">Adın veya Takma Adın</label>
+          <input type="text" id="ob-name" placeholder="Örn: Ahmet, Zeynep..." maxlength="30" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label>Avatarını Seç</label>
+          <div class="avatar-picker" id="ob-avatar-picker">
+            <button type="button" class="avatar-opt selected" data-avatar="🦊">🦊</button>
+            <button type="button" class="avatar-opt" data-avatar="🦉">🦉</button>
+            <button type="button" class="avatar-opt" data-avatar="🚀">🚀</button>
+            <button type="button" class="avatar-opt" data-avatar="🦁">🦁</button>
+            <button type="button" class="avatar-opt" data-avatar="🐼">🐼</button>
+            <button type="button" class="avatar-opt" data-avatar="⚡">⚡</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Hangi dille başlamak istersin? (İstediğin zaman değiştirebilirsin)</label>
+          <div class="ob-lang-grid" id="ob-lang-grid">
+            <button type="button" class="choice-card selected" data-lang="en">
+              <span class="choice-icon">🇬🇧</span>
+              <strong>İngilizce</strong>
+              <small>English</small>
+            </button>
+            <button type="button" class="choice-card" data-lang="de">
+              <span class="choice-icon">🇩🇪</span>
+              <strong>Almanca</strong>
+              <small>Deutsch</small>
+            </button>
+            <button type="button" class="choice-card" data-lang="es">
+              <span class="choice-icon">🇪🇸</span>
+              <strong>İspanyolca</strong>
+              <small>Español</small>
+            </button>
+            <button type="button" class="choice-card" data-lang="fr">
+              <span class="choice-icon">🇫🇷</span>
+              <strong>Fransızca</strong>
+              <small>Français</small>
+            </button>
+            <button type="button" class="choice-card" data-lang="ja">
+              <span class="choice-icon">🇯🇵</span>
+              <strong>Japonca</strong>
+              <small>日本語</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Öğrenme hedefin nedir?</label>
+          <div class="choice-grid cols-2" id="ob-goal-grid">
+            <button type="button" class="choice-card selected" data-value="okul">
+              <span class="choice-icon">📚</span>
+              <strong>Okul Dersleri</strong>
+              <small>Müfredata uygun başarı</small>
+            </button>
+            <button type="button" class="choice-card" data-value="sinav">
+              <span class="choice-icon">🎯</span>
+              <strong>Sınav Hazırlığı</strong>
+              <small>LGS, YKS-YDT, IELTS</small>
+            </button>
+            <button type="button" class="choice-card" data-value="konusma">
+              <span class="choice-icon">💬</span>
+              <strong>Günlük Konuşma</strong>
+              <small>Akıcı iletişim & dinleme</small>
+            </button>
+            <button type="button" class="choice-card" data-value="kariyer">
+              <span class="choice-icon">🌍</span>
+              <strong>Genel & Kültür</strong>
+              <small>Film, oyun, seyahat</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="ob-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="ob-next-1">Devam Et →</button>
+        </div>
+      </section>
+
+      <!-- Step 2: Grade Level & Self Assessment -->
+      <section id="ob-step-2" class="ob-step">
+        <h2>Sınıf düzeyin hangisi? 🏫</h2>
+        <p class="ob-subtitle">Sınıfına uygun temalar, kelimeler ve alıştırmalar seçeceğiz.</p>
+
+        <div class="choice-grid cols-1" id="ob-grade-grid">
+          <button type="button" class="choice-row" data-value="ilkokul">
+            <span class="choice-icon">🎒</span>
+            <div class="choice-text">
+              <strong>İlkokul (1 - 4. Sınıf)</strong>
+              <small>Temel kelimeler, renkler, hayvanlar, günlük basit ifadeler</small>
+            </div>
+          </button>
+          <button type="button" class="choice-row" data-value="ortaokul">
+            <span class="choice-icon">📘</span>
+            <div class="choice-text">
+              <strong>Ortaokul (5 - 8. Sınıf)</strong>
+              <small>Günlük rutinler, zamanlar, LGS temelli okuma ve diyaloglar</small>
+            </div>
+          </button>
+          <button type="button" class="choice-row selected" data-value="lise_9_10">
+            <span class="choice-icon">🎓</span>
+            <div class="choice-text">
+              <strong>Lise (9 - 10. Sınıf)</strong>
+              <small>Orta seviye dilbilgisi, teknoloji, seyahat ve akıcı cümle kurma</small>
+            </div>
+          </button>
+          <button type="button" class="choice-row" data-value="lise_11_12">
+            <span class="choice-icon">🏆</span>
+            <div class="choice-text">
+              <strong>Lise (11 - 12. Sınıf / YDT)</strong>
+              <small>İleri dilbilgisi, akademik kelimeler, bağlaçlar ve paragraf analizi</small>
+            </div>
+          </button>
+          <button type="button" class="choice-row" data-value="universite">
+            <span class="choice-icon">💼</span>
+            <div class="choice-text">
+              <strong>Üniversite / Yetişkin</strong>
+              <small>İş hayatı, akademik İngilizce ve doğal günlük ifadeler</small>
+            </div>
+          </button>
+        </div>
+
+        <div class="form-group mt-16">
+          <label>Günlük çalışma hedefin (Daily Streak için)</label>
+          <div class="pill-group" id="ob-daily-goal">
+            <button type="button" class="pill-opt" data-value="30">🌱 Rahat (30 XP)</button>
+            <button type="button" class="pill-opt selected" data-value="60">🔥 Düzenli (60 XP)</button>
+            <button type="button" class="pill-opt" data-value="100">🚀 Yoğun (100 XP)</button>
+          </div>
+        </div>
+
+        <div class="ob-actions space-between">
+          <button type="button" class="btn btn-ghost" id="ob-back-2">← Geri</button>
+          <div class="ob-right-btns">
+            <button type="button" class="btn btn-outline" id="ob-skip-test">Hiç Bilmiyorum (A1 Başla)</button>
+            <button type="button" class="btn btn-primary" id="ob-start-test">Seviye Testine Başla →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: Placement Quiz -->
+      <section id="ob-step-3" class="ob-step">
+        <div class="placement-header">
+          <div>
+            <h2>Kısa Seviye Belirleme Testi 📝</h2>
+            <p class="ob-subtitle">Bilmediklerinde "Emin Değilim" diyebilirsin, amaç gerçek seviyeni bulmak!</p>
+          </div>
+          <span class="badge badge-indigo" id="pt-counter">Soru 1 / 10</span>
+        </div>
+
+        <div class="progress-track mb-16">
+          <div class="progress-fill" id="pt-progress-bar" style="width: 10%;"></div>
+        </div>
+
+        <div class="pt-card" id="pt-question-box">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div class="ob-actions space-between mt-16">
+          <div class="ob-right-btns">
+            <button type="button" class="btn btn-ghost hidden" id="pt-cancel-retake-btn">← İptal Et</button>
+            <button type="button" class="btn btn-ghost" id="pt-idk-btn">🤷 Emin Değilim / Geç</button>
+          </div>
+          <span class="text-muted text-sm" id="pt-level-tag">Seviye: A1</span>
+        </div>
+      </section>
+
+      <!-- Step 4: Result & Personalized Plan -->
+      <section id="ob-step-4" class="ob-step">
+        <div class="result-hero">
+          <div class="result-level-badge" id="ob-result-badge">A2</div>
+          <h2 id="ob-result-title">Harika! Seviyen Belirlendi</h2>
+          <p class="ob-subtitle" id="ob-result-desc"></p>
+        </div>
+
+        <div class="result-stats-row">
+          <div class="mini-stat">
+            <span class="mini-stat-label">Sınıf Düzeyi</span>
+            <strong id="ob-res-grade">Lise (9-10)</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Test Skoru</span>
+            <strong id="ob-res-score">6 / 10</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Günlük Hedef</span>
+            <strong id="ob-res-goal">60 XP</strong>
+          </div>
+        </div>
+
+        <div class="plan-preview">
+          <h3>✨ Senin İçin Hazırlanan Günlük Plan</h3>
+          <ul id="ob-plan-list"></ul>
+        </div>
+
+        <div class="ob-actions">
+          <button type="button" class="btn btn-success btn-lg full-width" id="ob-finish-btn">Öğrenmeye Başla 🚀</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APPLICATION SHELL
+       ========================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <span class="brand-logo-sm">🎓</span>
+          <span class="brand-text">LingoStep</span>
+        </div>
+
+        <nav class="nav-menu" aria-label="Ana Menü">
+          <button type="button" class="nav-item active" data-view="dashboard">
+            <span class="nav-icon">🏠</span>
+            <span>Günlük Plan</span>
+          </button>
+          <button type="button" class="nav-item" data-view="subjects">
+            <span class="nav-icon">📚</span>
+            <span>Dersler</span>
+          </button>
+          <button type="button" class="nav-item" data-view="practice">
+            <span class="nav-icon">🎯</span>
+            <span>Etkinlik Merkezi</span>
+          </button>
+          <button type="button" class="nav-item" data-view="vocab">
+            <span class="nav-icon">📖</span>
+            <span>Kelime Defterim</span>
+            <span class="nav-pill" id="nav-vocab-count">0</span>
+          </button>
+          <button type="button" class="nav-item" data-view="progress">
+            <span class="nav-icon">🔥</span>
+            <span>Seri &amp; Geçmiş</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-user-card" id="open-settings-btn" role="button" tabindex="0" title="Profil ve Ayarlar">
+          <div class="user-avatar" id="sidebar-avatar">🦊</div>
+          <div class="user-info">
+            <strong id="sidebar-name">Öğrenci</strong>
+            <small id="sidebar-meta">Lise • A2</small>
+          </div>
+          <span class="settings-gear">⚙️</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 id="topbar-title">Günlük Plan</h2>
+          <span class="date-chip" id="topbar-date">Bugün</span>
+        </div>
+        <div class="topbar-stats">
+          <button type="button" class="install-pill-btn hidden" id="topbar-install-btn" title="Uygulamayı Cihaza Yükle">📲 Yükle</button>
+          <button type="button" class="stat-pill streak-pill" id="topbar-streak-btn" title="Günlük Seri (Daily Streak)">
+            <span class="streak-flame" id="topbar-flame">🔥</span>
+            <span id="topbar-streak-count">0</span>
+            <span class="stat-pill-label">Gün</span>
+          </button>
+          <div class="stat-pill xp-pill" title="Toplam XP">
+            <span>⚡</span>
+            <span id="topbar-total-xp">0</span>
+            <span class="stat-pill-label">XP</span>
+          </div>
+          <div class="stat-pill level-pill" id="topbar-level-pill" title="Mevcut Seviye">
+            <span id="topbar-level-badge">A1</span>
+          </div>
+          <button type="button" class="icon-btn" id="topbar-share-btn" title="Arkadaşlarınla Paylaş">🔗</button>
+          <button type="button" class="icon-btn" id="theme-toggle-btn" title="Karanlık / Aydınlık Tema">🌙</button>
+          <button type="button" class="icon-btn mobile-only-btn" id="mobile-settings-btn" title="Profil ve Ayarlar">⚙️</button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: DASHBOARD (GÜNLÜK PLAN) -->
+      <main id="view-dashboard" class="view-section active">
+        <!-- Smart PWA Install Banner -->
+        <section id="pwa-install-banner" class="pwa-install-banner hidden">
+          <div class="pwa-banner-info">
+            <div class="pwa-banner-icon">📲</div>
+            <div>
+              <strong>LingoStep'i Uygulama Olarak Yükle</strong>
+              <p>Telefonuna veya bilgisayarına yükle — güncellemeler otomatik gelsin!</p>
+            </div>
+          </div>
+          <div class="pwa-banner-actions">
+            <button type="button" class="btn btn-primary" id="pwa-banner-install-btn">Yükle</button>
+            <button type="button" class="btn btn-ghost" id="pwa-banner-dismiss-btn">Daha Sonra</button>
+          </div>
+        </section>
+
+        <!-- Language Switcher Bar -->
+        <section class="lang-switcher-bar" id="dash-lang-bar" aria-label="Öğrenilen Dil Seçimi">
+          <!-- Rendered by JS -->
+        </section>
+
+        <!-- Welcome & Streak Banner -->
+        <section class="hero-grid">
+          <div class="card hero-welcome-card">
+            <div class="welcome-text">
+              <span class="eyebrow" id="dash-grade-badge">Lise (9-10. Sınıf) • Seviye A2</span>
+              <h1 id="dash-greeting">Merhaba! Bugünkü hedeflerine hazır mısın?</h1>
+              <p id="dash-motivation">Günde sadece birkaç dakikalık düzenli pratikle İngilizceni kalıcı olarak geliştir.</p>
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn-primary" id="dash-start-next-btn">▶ Sıradaki Etkinliğe Başla</button>
+                <button type="button" class="btn btn-outline" id="dash-quick-review-btn">🧠 Hatalarımı Tekrarla</button>
+              </div>
+            </div>
+            <div class="daily-ring-box">
+              <svg class="progress-ring" viewBox="0 0 120 120">
+                <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+                <circle class="ring-fg" id="daily-xp-ring" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+              </svg>
+              <div class="ring-center">
+                <strong id="dash-today-xp">0</strong>
+                <small id="dash-goal-xp">/ 60 XP</small>
+              </div>
+              <span class="ring-caption">Bugünkü Hedef</span>
+            </div>
+          </div>
+
+          <!-- Daily Streak Card -->
+          <div class="card streak-card" id="dash-streak-card">
+            <div class="streak-card-header">
+              <div>
+                <span class="eyebrow">DAILY STREAK</span>
+                <div class="streak-big-number">
+                  <span class="flame-big" id="dash-streak-flame">🔥</span>
+                  <strong id="dash-streak-num">0</strong>
+                  <span>Günlük Seri</span>
+                </div>
+              </div>
+              <div class="best-streak-tag">
+                <span>🏆 En İyi</span>
+                <strong id="dash-best-streak">0 gün</strong>
+              </div>
+            </div>
+            <p class="streak-status-msg" id="dash-streak-msg">Serini başlatmak için bugün en az 1 etkinlik tamamla!</p>
+            <div class="week-strip" id="dash-week-strip">
+              <!-- 7-day dots rendered by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Today's Tailored Daily Activities -->
+        <section class="section-block">
+          <div class="section-header">
+            <div>
+              <h3>📅 Bugünün Özel Etkinlikleri</h3>
+              <p class="section-sub" id="dash-daily-subtitle">Seviyene ve sınıf düzeyine göre her gün otomatik yenilenir.</p>
+            </div>
+            <span class="badge badge-emerald" id="dash-completed-counter">0 / 5 Tamamlandı</span>
+          </div>
+
+          <div class="daily-tasks-grid" id="daily-tasks-grid">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Word of the Day + Quick Level Progress -->
+        <section class="two-col-grid">
+          <div class="card wotd-card">
+            <div class="card-head-row">
+              <span class="badge badge-amber">✨ Günün Kelimesi</span>
+              <button type="button" class="btn-icon-text" id="wotd-speak-btn">🔊 Dinle</button>
+            </div>
+            <h3 class="wotd-word" id="wotd-word">Achieve</h3>
+            <p class="wotd-meaning" id="wotd-meaning">Başarmak, elde etmek</p>
+            <div class="wotd-example">
+              <p id="wotd-ex-en">"She worked hard to achieve her goals."</p>
+              <small id="wotd-ex-tr">Hedeflerine ulaşmak için çok çalıştı.</small>
+            </div>
+          </div>
+
+          <div class="card level-journey-card">
+            <div class="card-head-row">
+              <span class="badge badge-indigo">📈 Seviye Yolculuğun</span>
+              <button type="button" class="btn-link" id="retake-test-shortcut">Seviye Testini Tekrarla</button>
+            </div>
+            <div class="cefr-steps" id="dash-cefr-steps">
+              <div class="cefr-node" data-lvl="A1"><span>A1</span><small>Başlangıç</small></div>
+              <div class="cefr-node" data-lvl="A2"><span>A2</span><small>Temel</small></div>
+              <div class="cefr-node" data-lvl="B1"><span>B1</span><small>Orta</small></div>
+              <div class="cefr-node" data-lvl="B2"><span>B2</span><small>İleri Orta</small></div>
+            </div>
+            <p class="text-sm text-muted mt-12" id="dash-level-tip"></p>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 2: SCHOOL SUBJECTS (OKUL DERSLERİ) -->
+      <main id="view-subjects" class="view-section">
+        <div class="section-header">
+          <div>
+            <h3>📚 Okul Dersleri Merkezi</h3>
+            <p class="section-sub">Sınıf düzeyine göre konu kartları ve açıklamalı testlerle tüm derslerine çalış — çözdüğün her ders XP kazandırır ve günlük serini korur!</p>
+          </div>
+          <div class="level-filter-pills" id="subjects-grade-filter">
+            <button type="button" class="filter-pill" data-grade="ilkokul">İlkokul</button>
+            <button type="button" class="filter-pill" data-grade="ortaokul">Ortaokul</button>
+            <button type="button" class="filter-pill" data-grade="lise_9_10">Lise 9-10</button>
+            <button type="button" class="filter-pill" data-grade="lise_11_12">Lise 11-12</button>
+            <button type="button" class="filter-pill" data-grade="universite">Üniversite</button>
+          </div>
+        </div>
+
+        <section id="subjects-mixed-card" class="subjects-mixed-card">
+          <div>
+            <span class="eyebrow">GÜNÜN KARMA DENEMESİ</span>
+            <h4>Tüm Derslerden Hızlı Tekrar</h4>
+            <p>Matematik, Fizik, Kimya, Biyoloji, Tarih, Coğrafya ve Türkçe derslerinden seçilmiş 7 soruyu çöz!</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="start-mixed-subject-btn">⚡ Tüm Derslerden Karma Deneme (7 Soru • +35 XP)</button>
+        </section>
+
+        <div class="subjects-grid" id="subjects-grid">
+          <!-- Rendered by JS -->
+        </div>
+      </main>
+
+      <!-- VIEW 3: PRACTICE CENTER (ETKİNLİK MERKEZİ) -->
+      <main id="view-practice" class="view-section">
+        <div class="section-header">
+          <div>
+            <h3>🎯 Serbest Dil Etkinlik Merkezi</h3>
+            <p class="section-sub">İstediğin dili, beceriyi ve seviyeyi seçerek sınırsız ekstra pratik yapabilirsin.</p>
+          </div>
+          <div class="practice-filters-wrap">
+            <div class="level-filter-pills" id="practice-lang-filter">
+              <!-- Rendered by JS -->
+            </div>
+            <div class="level-filter-pills" id="practice-level-filter">
+              <button type="button" class="filter-pill" data-lvl="A1">A1</button>
+              <button type="button" class="filter-pill" data-lvl="A2">A2</button>
+              <button type="button" class="filter-pill" data-lvl="B1">B1</button>
+              <button type="button" class="filter-pill" data-lvl="B2">B2</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="practice-cards-grid" id="practice-cards-grid">
+          <!-- Rendered by JS -->
+        </div>
+      </main>
+
+      <!-- VIEW 4: VOCABULARY BANK (KELİME DEFTERİM) -->
+      <main id="view-vocab" class="view-section">
+        <div class="section-header">
+          <div>
+            <h3>📖 Kelime Defterim</h3>
+            <p class="section-sub">Etkinliklerde karşılaştığın ve öğrendiğin tüm kelimeler otomatik olarak buraya kaydedilir.</p>
+          </div>
+          <div class="vocab-controls">
+            <input type="search" id="vocab-search" class="search-input" placeholder="Kelime veya anlam ara..." />
+            <select id="vocab-lang-select" class="select-input">
+              <option value="ALL">Tüm Diller</option>
+              <option value="en">🇬🇧 İngilizce</option>
+              <option value="de">🇩🇪 Almanca</option>
+              <option value="es">🇪🇸 İspanyolca</option>
+              <option value="fr">🇫🇷 Fransızca</option>
+              <option value="ja">🇯🇵 Japonca</option>
+            </select>
+            <select id="vocab-level-select" class="select-input">
+              <option value="ALL">Tüm Seviyeler</option>
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="vocab-tabs">
+          <button type="button" class="tab-btn active" data-vtab="learned">Öğrendiklerim (<span id="vtab-learned-cnt">0</span>)</button>
+          <button type="button" class="tab-btn" data-vtab="all">Seviyemin Sözlüğü (<span id="vtab-all-cnt">0</span>)</button>
+        </div>
+
+        <div class="vocab-grid" id="vocab-grid">
+          <!-- Rendered by JS -->
+        </div>
+      </main>
+
+      <!-- VIEW 4: PROGRESS & STREAK HISTORY (SERİ & GEÇMİŞ) -->
+      <main id="view-progress" class="view-section">
+        <div class="stats-overview-grid">
+          <div class="card stat-box">
+            <span class="stat-box-icon">🔥</span>
+            <strong id="prog-current-streak">0</strong>
+            <small>Mevcut Seri (Gün)</small>
+          </div>
+          <div class="card stat-box">
+            <span class="stat-box-icon">🏆</span>
+            <strong id="prog-best-streak">0</strong>
+            <small>En Uzun Seri (Gün)</small>
+          </div>
+          <div class="card stat-box">
+            <span class="stat-box-icon">⚡</span>
+            <strong id="prog-total-xp">0</strong>
+            <small>Toplam Kazanılan XP</small>
+          </div>
+          <div class="card stat-box">
+            <span class="stat-box-icon">✅</span>
+            <strong id="prog-total-activities">0</strong>
+            <small>Tamamlanan Etkinlik</small>
+          </div>
+          <div class="card stat-box">
+            <span class="stat-box-icon">🎯</span>
+            <strong id="prog-accuracy">0%</strong>
+            <small>Genel Doğruluk Oranı</small>
+          </div>
+        </div>
+
+        <div class="two-col-grid mt-20">
+          <!-- 28-Day Streak Calendar -->
+          <div class="card">
+            <div class="card-head-row">
+              <h3>🗓️ Son 28 Günlük Seri Takvimi</h3>
+              <span class="text-sm text-muted">Her aktif gün serini büyütür</span>
+            </div>
+            <div class="calendar-grid" id="streak-calendar-grid">
+              <!-- Rendered by JS -->
+            </div>
+            <div class="calendar-legend">
+              <span><i class="legend-dot empty"></i> Boş</span>
+              <span><i class="legend-dot partial"></i> Etkinlik Yapıldı</span>
+              <span><i class="legend-dot full"></i> Günlük Hedef Tamam</span>
+            </div>
+          </div>
+
+          <!-- Badges / Achievements -->
+          <div class="card">
+            <div class="card-head-row">
+              <h3>🏅 Rozetlerim</h3>
+              <span class="badge badge-indigo" id="badges-count-pill">0 / 6</span>
+            </div>
+            <div class="badges-grid" id="badges-grid">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Log -->
+        <div class="card mt-20">
+          <div class="card-head-row">
+            <h3>📝 Kayıtlı Etkinlik Geçmişim</h3>
+            <span class="text-sm text-muted">Tüm çalışmaların tarayıcına otomatik kaydedilir</span>
+          </div>
+          <div class="history-list" id="activity-history-list">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="mobile-nav" aria-label="Mobil Menü">
+      <button type="button" class="mnav-item active" data-view="dashboard"><span>🏠</span><small>Plan</small></button>
+      <button type="button" class="mnav-item" data-view="subjects"><span>📚</span><small>Dersler</small></button>
+      <button type="button" class="mnav-item" data-view="practice"><span>🎯</span><small>Pratik</small></button>
+      <button type="button" class="mnav-item" data-view="vocab"><span>📖</span><small>Kelime</small></button>
+      <button type="button" class="mnav-item" data-view="progress"><span>🔥</span><small>Seri</small></button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       ACTIVITY RUNNER OVERLAY (FOCUSED STUDY MODE)
+       ========================================================= -->
+  <div id="activity-overlay" class="activity-overlay hidden" role="dialog" aria-modal="true">
+    <div class="activity-shell">
+      <div class="activity-topbar">
+        <button type="button" class="btn-close-activity" id="close-activity-btn" title="Etkinlikten Çık">✕</button>
+        <div class="activity-progress-wrap">
+          <div class="activity-title-row">
+            <span id="act-header-title">Etkinlik</span>
+            <span id="act-step-label">1 / 5</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="act-progress-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+        <div class="activity-xp-badge" id="act-xp-preview">+20 XP</div>
+      </div>
+
+      <div class="activity-body" id="act-body">
+        <!-- Dynamically rendered exercise UI -->
+      </div>
+
+      <div class="activity-footer" id="act-footer">
+        <div class="feedback-banner hidden" id="act-feedback">
+          <div class="feedback-icon" id="act-feedback-icon">✅</div>
+          <div class="feedback-content">
+            <strong id="act-feedback-title">Harika!</strong>
+            <p id="act-feedback-desc"></p>
+          </div>
+        </div>
+        <div class="activity-footer-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="act-action-btn">Kontrol Et</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       STREAK / COMPLETION CELEBRATION MODAL
+       ========================================================= -->
+  <div id="celebration-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card celebration-card">
+      <div class="celeb-icon" id="celeb-icon">🔥</div>
+      <h2 id="celeb-title">Etkinlik Tamamlandı!</h2>
+      <p id="celeb-subtitle">Harika bir iş çıkardın ve günlük serini canlı tuttun!</p>
+      <div class="celeb-stats">
+        <div class="celeb-stat">
+          <span>Kazanılan XP</span>
+          <strong id="celeb-xp">+25 XP</strong>
+        </div>
+        <div class="celeb-stat">
+          <span>Doğruluk</span>
+          <strong id="celeb-acc">100%</strong>
+        </div>
+        <div class="celeb-stat">
+          <span>Günlük Seri</span>
+          <strong id="celeb-streak">🔥 1 Gün</strong>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-lg full-width" id="celeb-close-btn">Devam Et</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SETTINGS & PROFILE MODAL
+       ========================================================= -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card settings-card">
+      <div class="modal-head">
+        <h3>⚙️ Profil ve Ayarlar</h3>
+        <button type="button" class="icon-btn" id="close-settings-btn">✕</button>
+      </div>
+      <div class="settings-body">
+        <div class="form-group">
+          <label for="set-name">Adın</label>
+          <input type="text" id="set-name" maxlength="30" />
+        </div>
+        <div class="form-group">
+          <label for="set-grade">Sınıf Düzeyi</label>
+          <select id="set-grade" class="select-input full-width">
+            <option value="ilkokul">İlkokul (1 - 4. Sınıf)</option>
+            <option value="ortaokul">Ortaokul (5 - 8. Sınıf)</option>
+            <option value="lise_9_10">Lise (9 - 10. Sınıf)</option>
+            <option value="lise_11_12">Lise (11 - 12. Sınıf / YDT)</option>
+            <option value="universite">Üniversite / Yetişkin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="set-lang">Aktif Yabancı Dil</label>
+          <select id="set-lang" class="select-input full-width">
+            <option value="en">🇬🇧 İngilizce (English)</option>
+            <option value="de">🇩🇪 Almanca (Deutsch)</option>
+            <option value="es">🇪🇸 İspanyolca (Español)</option>
+            <option value="fr">🇫🇷 Fransızca (Français)</option>
+            <option value="ja">🇯🇵 Japonca (日本語)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="set-level">Dil Seviyesi (CEFR)</label>
+          <select id="set-level" class="select-input full-width">
+            <option value="A1">A1 — Başlangıç</option>
+            <option value="A2">A2 — Temel</option>
+            <option value="B1">B1 — Orta</option>
+            <option value="B2">B2 — İleri Orta</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="set-daily-goal">Günlük XP Hedefi</label>
+          <select id="set-daily-goal" class="select-input full-width">
+            <option value="30">30 XP (Rahat)</option>
+            <option value="60">60 XP (Düzenli)</option>
+            <option value="100">100 XP (Yoğun)</option>
+          </select>
+        </div>
+        <div class="settings-divider"></div>
+        <div class="version-card">
+          <div>
+            <small class="text-muted">Uygulama Sürümü</small>
+            <strong id="app-version-label">v1.2.0</strong>
+          </div>
+          <div class="version-status-col">
+            <small class="text-muted">Durum</small>
+            <strong id="app-install-status">Tarayıcıda Çalışıyor</strong>
+          </div>
+        </div>
+        <div class="settings-extra-actions">
+          <button type="button" class="btn btn-outline full-width" id="set-install-app-btn">📲 Cihaza Uygulama Olarak Yükle</button>
+          <button type="button" class="btn btn-outline full-width" id="set-check-update-btn">🔄 Güncellemeleri Denetle</button>
+          <button type="button" class="btn btn-outline full-width" id="set-share-app-btn">🔗 Uygulamayı Arkadaşlarınla Paylaş</button>
+          <button type="button" class="btn btn-outline full-width" id="set-retake-test-btn">📝 Seviye Belirleme Testini Yeniden Çöz</button>
+          <button type="button" class="btn btn-outline full-width" id="set-export-btn">💾 İlerleme Verisini Yedekle (JSON)</button>
+          <button type="button" class="btn btn-danger-ghost full-width" id="set-reset-btn">🗑️ Tüm Verileri Sıfırla</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary full-width" id="save-settings-btn">Değişiklikleri Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       INSTALL GUIDE MODAL (CROSS-PLATFORM)
+       ========================================================= -->
+  <div id="install-guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📲 Uygulama Olarak Yükle</h3>
+        <button type="button" class="icon-btn" id="close-install-guide-btn">✕</button>
+      </div>
+      <div id="install-guide-body">
+        <!-- Populated dynamically by LingoPWA -->
+      </div>
+      <div class="modal-foot mt-16">
+        <button type="button" class="btn btn-primary full-width" id="install-guide-ok-btn">Anladım</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/curriculum.js"></script>
+  <script src="js/languages.js"></script>
+  <script src="js/subjects.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

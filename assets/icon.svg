@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#7c3aed" />
+    </linearGradient>
+    <linearGradient id="sparkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded app tile -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgGrad)" />
+
+  <!-- Subtle inner glow ring -->
+  <circle cx="256" cy="256" r="184" fill="rgba(255,255,255,0.08)" />
+
+  <!-- Stylized Graduation Cap -->
+  <polygon points="256,132 416,204 256,276 96,204" fill="#ffffff" />
+  <path d="M158,244 L256,288 L354,244 L354,316 C354,344 310,368 256,368 C202,368 158,344 158,316 Z" fill="rgba(255,255,255,0.92)" />
+
+  <!-- Tassel -->
+  <line x1="382" y1="220" x2="382" y2="322" stroke="#fbbf24" stroke-width="14" stroke-linecap="round" />
+  <circle cx="382" cy="336" r="16" fill="url(#sparkGrad)" />
+
+  <!-- Golden Spark / Flame Accent -->
+  <path d="M128,124 L138,148 L162,158 L138,168 L128,192 L118,168 L94,158 L118,148 Z" fill="url(#sparkGrad)" />
+</svg>
