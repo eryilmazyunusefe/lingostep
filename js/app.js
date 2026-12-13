@@ -119,10 +119,10 @@
     isRetake: false
   };
 
-  function openOnboarding(isRetake = false) {
+  function openOnboarding(isRetake = false, prefillName = "") {
     obState.isRetake = isRetake;
     const st = S.getState();
-    obState.name = st.profile.name || "";
+    obState.name = st.profile.name || prefillName || "";
     obState.avatar = st.profile.avatar || "🦊";
     obState.langId = st.profile.activeLang || "en";
     obState.goal = st.profile.goal || "okul";
@@ -149,6 +149,8 @@
       b.classList.toggle("selected", Number(b.dataset.value) === Number(obState.dailyGoalXp));
     });
 
+    $("auth-loading-screen").classList.add("hidden");
+    $("auth-screen").classList.add("hidden");
     $("app-shell").classList.add("hidden");
     $("onboarding-screen").classList.remove("hidden");
     $("pt-cancel-retake-btn").classList.toggle("hidden", !isRetake);
@@ -1750,18 +1752,89 @@
     });
   }
 
-  function init() {
+  // =========================================================
+  // Firebase Authentication & Cloud Sync Flow
+  // =========================================================
+  let authMode = "login";
+  let isGuestMode = false;
+  let currentAuthUser = null;
+  let authSubscribed = false;
+
+  function showAuthMessage(msg, type = "error") {
+    const box = $("auth-message");
+    if (!box) return;
+    if (!msg) {
+      box.className = "auth-message hidden";
+      box.textContent = "";
+      return;
+    }
+    box.className = `auth-message ${type === "success" ? "is-success" : "is-error"}`;
+    box.textContent = msg;
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode === "register" ? "register" : "login";
+    const isReg = authMode === "register";
+    $("auth-tab-login").classList.toggle("active", !isReg);
+    $("auth-tab-register").classList.toggle("active", isReg);
+    $("auth-tab-login").setAttribute("aria-selected", String(!isReg));
+    $("auth-tab-register").setAttribute("aria-selected", String(isReg));
+    $("auth-name-group").classList.toggle("hidden", !isReg);
+    $("auth-submit-btn").textContent = isReg ? "Kayıt Ol ve Başla" : "Giriş Yap";
+    $("auth-reset-btn").classList.toggle("hidden", isReg);
+    $("auth-password").setAttribute("autocomplete", isReg ? "new-password" : "current-password");
+    showAuthMessage("");
+  }
+
+  function updateAccountUI() {
+    const authAvailable = Boolean(window.LingoAuth && window.LingoAuth.isAvailable());
+    const emailEl = $("account-email-label");
+    const badgeEl = $("account-sync-badge");
+    const loginBtn = $("set-login-btn");
+    const logoutBtn = $("set-logout-btn");
+
+    if (currentAuthUser) {
+      if (emailEl) emailEl.textContent = currentAuthUser.email || currentAuthUser.displayName || "Kayıtlı Kullanıcı";
+      if (badgeEl) {
+        badgeEl.textContent = "☁️ Bulut Senkronize";
+        badgeEl.className = "badge badge-emerald";
+      }
+      if (loginBtn) loginBtn.classList.add("hidden");
+      if (logoutBtn) logoutBtn.classList.remove("hidden");
+    } else {
+      if (emailEl) emailEl.textContent = "Misafir Modu";
+      if (badgeEl) {
+        badgeEl.textContent = "📱 Sadece Bu Cihaz";
+        badgeEl.className = "badge badge-indigo";
+      }
+      if (loginBtn) loginBtn.classList.toggle("hidden", !authAvailable);
+      if (logoutBtn) logoutBtn.classList.add("hidden");
+    }
+  }
+
+  function showAuthScreen(mode = "login") {
+    setAuthMode(mode);
+    $("auth-loading-screen").classList.add("hidden");
+    $("onboarding-screen").classList.add("hidden");
+    $("app-shell").classList.add("hidden");
+    $("settings-modal").classList.add("hidden");
+    $("auth-screen").classList.remove("hidden");
+    updateAccountUI();
+  }
+
+  function enterAppOrOnboarding(prefillName = "") {
     const st = S.getState();
     applyTheme(st.theme || "light");
     practiceFilterLang = st.profile.activeLang || "en";
     practiceFilterLevel = st.profile.level || "A1";
     subjectsFilterGrade = st.profile.gradeId || "lise_9_10";
 
-    bindOnboardingEvents();
-    bindAppEvents();
+    $("auth-loading-screen").classList.add("hidden");
+    $("auth-screen").classList.add("hidden");
+    updateAccountUI();
 
     if (!st.profile.onboardingDone) {
-      openOnboarding(false);
+      openOnboarding(false, prefillName || (currentAuthUser && currentAuthUser.displayName) || "");
     } else {
       $("onboarding-screen").classList.add("hidden");
       $("app-shell").classList.remove("hidden");
@@ -1772,12 +1845,207 @@
         renderAll();
       }
     }
+  }
+
+  async function handleSignedInUser(user) {
+    currentAuthUser = user;
+    isGuestMode = false;
+    S.setOnSaveHook(null);
+    S.setUserScope(user.uid);
+
+    try {
+      const cloudState = await window.LingoAuth.loadUserState(user.uid);
+      if (cloudState) {
+        S.replaceStateFromCloud(cloudState);
+      } else if (!S.hasMeaningfulState(S.getState())) {
+        const guestSt = S.getGuestState();
+        if (guestSt) {
+          S.replaceStateFromCloud(guestSt);
+          await window.LingoAuth.saveUserState(user.uid, user.email || "", S.getState());
+        }
+      } else {
+        await window.LingoAuth.saveUserState(user.uid, user.email || "", S.getState());
+      }
+    } catch (err) {
+      console.error("Cloud sync on sign-in failed:", err);
+    }
+
+    S.setOnSaveHook((st) => window.LingoAuth.scheduleCloudSave(st));
+    enterAppOrOnboarding(user.displayName || "");
+  }
+
+  function bindAuthEvents() {
+    $("auth-tab-login").addEventListener("click", () => setAuthMode("login"));
+    $("auth-tab-register").addEventListener("click", () => setAuthMode("register"));
+
+    $("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!window.LingoAuth || !window.LingoAuth.isAvailable()) {
+        showAuthMessage("Bulut girişi şu an kullanılamıyor. Misafir olarak devam edebilirsin.");
+        return;
+      }
+
+      const name = ($("auth-name").value || "").trim();
+      const email = ($("auth-email").value || "").trim();
+      const password = $("auth-password").value || "";
+
+      if (!email || !email.includes("@")) {
+        showAuthMessage("Lütfen geçerli bir e-posta adresi gir.");
+        return;
+      }
+      if (password.length < 6) {
+        showAuthMessage("Şifre en az 6 karakter olmalıdır.");
+        return;
+      }
+
+      const submitBtn = $("auth-submit-btn");
+      submitBtn.disabled = true;
+      showAuthMessage("");
+
+      try {
+        if (authMode === "register") {
+          await window.LingoAuth.registerWithEmail(name, email, password);
+          showToast("Hesabın oluşturuldu! Hoş geldin 🎉");
+        } else {
+          await window.LingoAuth.loginWithEmail(email, password);
+          showToast("Tekrar hoş geldin! 👋");
+        }
+      } catch (err) {
+        showAuthMessage(window.LingoAuth.translateError(err));
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    $("auth-google-btn").addEventListener("click", async () => {
+      if (!window.LingoAuth || !window.LingoAuth.isAvailable()) {
+        showAuthMessage("Google ile giriş şu an kullanılamıyor. Misafir olarak devam edebilirsin.");
+        return;
+      }
+      const btn = $("auth-google-btn");
+      btn.disabled = true;
+      showAuthMessage("");
+      try {
+        await window.LingoAuth.loginWithGoogle();
+      } catch (err) {
+        showAuthMessage(window.LingoAuth.translateError(err));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("auth-reset-btn").addEventListener("click", async () => {
+      if (!window.LingoAuth || !window.LingoAuth.isAvailable()) return;
+      const email = ($("auth-email").value || "").trim();
+      if (!email || !email.includes("@")) {
+        showAuthMessage("Şifre sıfırlama bağlantısı göndermek için önce e-posta adresini yaz.");
+        return;
+      }
+      try {
+        await window.LingoAuth.resetPassword(email);
+        showAuthMessage("Şifre sıfırlama bağlantısı e-posta adresine gönderildi! Gelen kutunu ve spam klasörünü kontrol et.", "success");
+      } catch (err) {
+        showAuthMessage(window.LingoAuth.translateError(err));
+      }
+    });
+
+    $("auth-guest-btn").addEventListener("click", () => {
+      isGuestMode = true;
+      currentAuthUser = null;
+      S.setOnSaveHook(null);
+      S.setUserScope(null);
+      enterAppOrOnboarding();
+    });
+
+    $("set-login-btn").addEventListener("click", () => {
+      closeSettingsModal();
+      showAuthScreen("login");
+    });
+
+    $("set-logout-btn").addEventListener("click", async () => {
+      if (!window.LingoAuth || !window.LingoAuth.isAvailable()) return;
+      const btn = $("set-logout-btn");
+      btn.disabled = true;
+      try {
+        await window.LingoAuth.flushCloudSave(S.getState());
+        S.setOnSaveHook(null);
+        isGuestMode = false;
+        currentAuthUser = null;
+        await window.LingoAuth.logout();
+        showToast("Oturum kapatıldı 👋");
+        showAuthScreen("login");
+      } catch (err) {
+        showToast("Çıkış yapılırken hata oluştu.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function startAuthSubscription() {
+    if (authSubscribed) return;
+    if (window.LingoAuth && window.LingoAuth.isAvailable()) {
+      authSubscribed = true;
+      $("auth-loading-screen").classList.remove("hidden");
+      window.LingoAuth.onAuthChange((user) => {
+        if (user) {
+          handleSignedInUser(user);
+        } else {
+          currentAuthUser = null;
+          S.setOnSaveHook(null);
+          if (!isGuestMode) {
+            showAuthScreen("login");
+          } else {
+            updateAccountUI();
+          }
+        }
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function init() {
+    const st = S.getState();
+    applyTheme(st.theme || "light");
+
+    bindAuthEvents();
+    bindOnboardingEvents();
+    bindAppEvents();
 
     if (window.LingoPWA) {
       window.LingoPWA.init({
         showToast,
         isBusy: () => !$("activity-overlay").classList.contains("hidden")
       });
+    }
+
+    if (!startAuthSubscription()) {
+      const isWeb = window.location.protocol === "https:" || window.location.protocol === "http:";
+      if (!isWeb) {
+        isGuestMode = true;
+        enterAppOrOnboarding();
+        return;
+      }
+
+      $("auth-loading-screen").classList.remove("hidden");
+      let resolved = false;
+      const onReady = () => {
+        if (resolved) return;
+        if (startAuthSubscription()) {
+          resolved = true;
+        }
+      };
+      window.addEventListener("lingo-auth-ready", onReady, { once: true });
+
+      setTimeout(() => {
+        if (resolved || authSubscribed) return;
+        if (!startAuthSubscription()) {
+          resolved = true;
+          isGuestMode = true;
+          enterAppOrOnboarding();
+        }
+      }, 2500);
     }
   }
 

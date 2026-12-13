@@ -3,7 +3,7 @@
    ========================================================= */
 
 window.LingoPWA = (function () {
-  const APP_VERSION = "1.2.0";
+  const APP_VERSION = "1.3.0";
   const INSTALL_DISMISS_KEY = "lingostep_install_dismissed_at";
   const RELOAD_SESSION_KEY = "lingostep_reloaded_for";
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;

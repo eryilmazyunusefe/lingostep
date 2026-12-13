@@ -63,48 +63,94 @@ window.LingoStorage = (function () {
     };
   }
 
+  let activeStorageKey = STORAGE_KEY;
+  let onSaveHook = null;
+
+  function parseAndMergeState(parsed) {
+    const def = createDefaultState();
+    if (!parsed || typeof parsed !== "object") return def;
+    const parsedProf = parsed.profile || {};
+    const activeLang = parsedProf.activeLang || "en";
+    const mergedLangLevels = {
+      ...def.profile.langLevels,
+      en: parsedProf.level || "A1",
+      ...(parsedProf.langLevels || {})
+    };
+    return {
+      ...def,
+      ...parsed,
+      profile: {
+        ...def.profile,
+        ...parsedProf,
+        activeLang,
+        langLevels: mergedLangLevels,
+        level: mergedLangLevels[activeLang] || parsedProf.level || "A1"
+      },
+      dailyRecords: parsed.dailyRecords || {},
+      activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
+      learnedWords: parsed.learnedWords || {},
+      subjectStats: parsed.subjectStats || {},
+      mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : []
+    };
+  }
+
   let state = loadState();
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(activeStorageKey);
       if (!raw) return createDefaultState();
-      const parsed = JSON.parse(raw);
-      const def = createDefaultState();
-      const parsedProf = parsed.profile || {};
-      const activeLang = parsedProf.activeLang || "en";
-      const mergedLangLevels = {
-        ...def.profile.langLevels,
-        en: parsedProf.level || "A1",
-        ...(parsedProf.langLevels || {})
-      };
-      return {
-        ...def,
-        ...parsed,
-        profile: {
-          ...def.profile,
-          ...parsedProf,
-          activeLang,
-          langLevels: mergedLangLevels,
-          level: mergedLangLevels[activeLang] || parsedProf.level || "A1"
-        },
-        dailyRecords: parsed.dailyRecords || {},
-        activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
-        learnedWords: parsed.learnedWords || {},
-        subjectStats: parsed.subjectStats || {},
-        mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : []
-      };
+      return parseAndMergeState(JSON.parse(raw));
     } catch (err) {
       return createDefaultState();
     }
   }
 
-  function saveState() {
+  function saveState(skipHook = false) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(activeStorageKey, JSON.stringify(state));
+      if (!skipHook && typeof onSaveHook === "function") {
+        onSaveHook(state);
+      }
     } catch (err) {
       console.error("LingoStep save error:", err);
     }
+  }
+
+  function setUserScope(uid) {
+    activeStorageKey = uid ? `${STORAGE_KEY}_${uid}` : STORAGE_KEY;
+    state = loadState();
+    return state;
+  }
+
+  function replaceStateFromCloud(cloudState) {
+    state = parseAndMergeState(cloudState);
+    saveState(true);
+    return state;
+  }
+
+  function hasMeaningfulState(st) {
+    if (!st || typeof st !== "object") return false;
+    return Boolean(
+      (st.profile && st.profile.onboardingDone) ||
+      (st.totalXp && st.totalXp > 0) ||
+      (Array.isArray(st.activityLog) && st.activityLog.length > 0)
+    );
+  }
+
+  function getGuestState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = parseAndMergeState(JSON.parse(raw));
+      return hasMeaningfulState(parsed) ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setOnSaveHook(fn) {
+    onSaveHook = typeof fn === "function" ? fn : null;
   }
 
   function getState() {
@@ -375,7 +421,10 @@ window.LingoStorage = (function () {
 
   function resetAll() {
     state = createDefaultState();
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(activeStorageKey);
+    if (typeof onSaveHook === "function") {
+      onSaveHook(state);
+    }
     return state;
   }
 
@@ -383,6 +432,11 @@ window.LingoStorage = (function () {
     getLocalDateStr,
     formatTurkishDate,
     getState,
+    setUserScope,
+    replaceStateFromCloud,
+    hasMeaningfulState,
+    getGuestState,
+    setOnSaveHook,
     setActiveLanguage,
     updateProfile,
     setTheme,

@@ -1,0 +1,192 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (must match authenticated Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, must equal userId and request.auth.uid, length 1..128)
+//   - email: string (required, length <= 254; empty string allowed if provider omits email)
+//   - updatedAt: string (required, length <= 64)
+//   - schemaVersion: int (required, must equal 1)
+//   - state: map (required, exact keys only):
+//       - profile: map (required, max 30 entries)
+//       - theme: string (required, 'light' or 'dark')
+//       - totalXp: int (required, 0 <= totalXp <= 10000000)
+//       - bestStreak: int (required, 0 <= bestStreak <= 100000)
+//       - totalCorrect: int (required, 0 <= totalCorrect <= 10000000)
+//       - totalQuestions: int (required, 0 <= totalQuestions <= 10000000)
+//       - dailyRecords: map (required, max 2000 entries)
+//       - activityLog: list (required, max 100 items)
+//       - learnedWords: map (required, max 5000 entries)
+//       - subjectStats: map (required, max 50 entries)
+//       - mistakes: list (required, max 30 items)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via uid field
+    function isDocOwner() {
+      return isAuthenticated() &&
+        resource != null &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    // Verify UID hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Ensure immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate a map contains exact required and allowed keys
+    function hasExactMapKeys(mapData, fields) {
+      return mapData is map &&
+        mapData.keys().hasAll(fields) &&
+        mapData.keys().hasOnly(fields);
+    }
+
+    // Validate bounded integer range
+    function isValidBoundedInt(value, minVal, maxVal) {
+      return value is int && value >= minVal && value <= maxVal;
+    }
+
+    // Validate bounded map size
+    function isValidBoundedMap(mapData, maxSize) {
+      return mapData is map && mapData.size() <= maxSize;
+    }
+
+    // Validate bounded list size
+    function isValidBoundedList(listData, maxSize) {
+      return listData is list && listData.size() <= maxSize;
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate email field (empty string allowed when provider omits email)
+    function isValidUserEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        (email.size() == 0 || isValidEmail(email));
+    }
+
+    // ===============================================================
+    // Domain Validators (enforced on both create and update)
+    // ===============================================================
+
+    function isValidUserState(state) {
+      let stateKeys = [
+        'profile',
+        'theme',
+        'totalXp',
+        'bestStreak',
+        'totalCorrect',
+        'totalQuestions',
+        'dailyRecords',
+        'activityLog',
+        'learnedWords',
+        'subjectStats',
+        'mistakes'
+      ];
+      return hasExactMapKeys(state, stateKeys) &&
+        isValidBoundedMap(state.profile, 30) &&
+        state.theme is string &&
+        state.theme in ['light', 'dark'] &&
+        isValidBoundedInt(state.totalXp, 0, 10000000) &&
+        isValidBoundedInt(state.bestStreak, 0, 100000) &&
+        isValidBoundedInt(state.totalCorrect, 0, 10000000) &&
+        isValidBoundedInt(state.totalQuestions, 0, 10000000) &&
+        isValidBoundedMap(state.dailyRecords, 2000) &&
+        isValidBoundedList(state.activityLog, 100) &&
+        isValidBoundedMap(state.learnedWords, 5000) &&
+        isValidBoundedMap(state.subjectStats, 50) &&
+        isValidBoundedList(state.mistakes, 30);
+    }
+
+    function isValidUserDocument(data, userId) {
+      let topLevelKeys = ['uid', 'email', 'updatedAt', 'schemaVersion', 'state'];
+      return hasRequiredFields(topLevelKeys) &&
+        hasOnlyAllowedFields(topLevelKeys) &&
+        data.uid is string &&
+        data.uid.size() > 0 &&
+        data.uid.size() <= 128 &&
+        data.uid == userId &&
+        isValidUserEmail(data.email) &&
+        data.updatedAt is string &&
+        data.updatedAt.size() <= 64 &&
+        data.schemaVersion is int &&
+        data.schemaVersion == 1 &&
+        isValidUserState(data.state);
+    }
+
+    function isValidUserUpdate(newData, oldData, userId) {
+      return newData.uid == oldData.uid &&
+        isValidUserDocument(newData, userId);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                      uidUnchanged() &&
+                      isValidUserDocument(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+                      isDocOwner() &&
+                      uidNotModified() &&
+                      areImmutableFieldsUnchanged(['uid']) &&
+                      isValidUserUpdate(request.resource.data, resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

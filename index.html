@@ -38,6 +38,72 @@
   </div>
 
   <!-- =========================================================
+       AUTH LOADING & LOGIN / REGISTER SCREEN
+       ========================================================= -->
+  <div id="auth-loading-screen" class="auth-loading-screen hidden">
+    <div class="auth-loading-card">
+      <div class="brand-logo" style="margin: 0 auto 14px;">🎓</div>
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="mt-12 text-muted">Oturum kontrol ediliyor...</p>
+    </div>
+  </div>
+
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="onboarding-brand">
+        <div class="brand-logo">🎓</div>
+        <div>
+          <h1 class="brand-name">LingoStep</h1>
+          <p class="brand-tagline">Hesabınla giriş yap — günlük serin ve ilerlemen tüm cihazlarında otomatik kaydedilsin.</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="auth-tab-login" role="tab" aria-selected="true">Giriş Yap</button>
+        <button type="button" class="auth-tab" id="auth-tab-register" role="tab" aria-selected="false">Kayıt Ol</button>
+      </div>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="form-group hidden" id="auth-name-group">
+          <label for="auth-name">Adın veya Takma Adın</label>
+          <input type="text" id="auth-name" placeholder="Örn: Ahmet, Zeynep..." maxlength="30" autocomplete="name" />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-email">E-posta Adresi</label>
+          <input type="email" id="auth-email" placeholder="ornek@email.com" autocomplete="email" required />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-password">Şifre</label>
+          <input type="password" id="auth-password" placeholder="En az 6 karakter şifre" autocomplete="current-password" minlength="6" required />
+        </div>
+
+        <div id="auth-message" class="auth-message hidden" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary btn-lg full-width" id="auth-submit-btn">Giriş Yap</button>
+        <div class="auth-reset-row">
+          <button type="button" class="btn-link" id="auth-reset-btn">Şifremi Unuttum</button>
+        </div>
+      </form>
+
+      <div class="auth-divider"><span>veya</span></div>
+
+      <button type="button" class="btn btn-google full-width" id="auth-google-btn">
+        <svg class="google-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Google ile Devam Et</span>
+      </button>
+
+      <button type="button" class="btn btn-ghost full-width mt-12" id="auth-guest-btn">Misafir Olarak Devam Et (Sadece Bu Cihaz)</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
        ONBOARDING / WELCOME & PLACEMENT WIZARD
        ========================================================= -->
   <div id="onboarding-screen" class="onboarding-screen hidden">
@@ -709,6 +775,13 @@
         <button type="button" class="icon-btn" id="close-settings-btn">✕</button>
       </div>
       <div class="settings-body">
+        <div class="account-card">
+          <div>
+            <small class="text-muted">Hesap</small>
+            <strong id="account-email-label">Misafir Modu</strong>
+          </div>
+          <span class="badge badge-indigo" id="account-sync-badge">📱 Sadece Bu Cihaz</span>
+        </div>
         <div class="form-group">
           <label for="set-name">Adın</label>
           <input type="text" id="set-name" maxlength="30" />
@@ -754,7 +827,7 @@
         <div class="version-card">
           <div>
             <small class="text-muted">Uygulama Sürümü</small>
-            <strong id="app-version-label">v1.2.0</strong>
+            <strong id="app-version-label">v1.3.0</strong>
           </div>
           <div class="version-status-col">
             <small class="text-muted">Durum</small>
@@ -762,11 +835,13 @@
           </div>
         </div>
         <div class="settings-extra-actions">
+          <button type="button" class="btn btn-primary full-width hidden" id="set-login-btn">🔐 Hesaba Giriş Yap / Kayıt Ol</button>
           <button type="button" class="btn btn-outline full-width" id="set-install-app-btn">📲 Cihaza Uygulama Olarak Yükle</button>
           <button type="button" class="btn btn-outline full-width" id="set-check-update-btn">🔄 Güncellemeleri Denetle</button>
           <button type="button" class="btn btn-outline full-width" id="set-share-app-btn">🔗 Uygulamayı Arkadaşlarınla Paylaş</button>
           <button type="button" class="btn btn-outline full-width" id="set-retake-test-btn">📝 Seviye Belirleme Testini Yeniden Çöz</button>
           <button type="button" class="btn btn-outline full-width" id="set-export-btn">💾 İlerleme Verisini Yedekle (JSON)</button>
+          <button type="button" class="btn btn-danger-ghost full-width hidden" id="set-logout-btn">🚪 Çıkış Yap</button>
           <button type="button" class="btn btn-danger-ghost full-width" id="set-reset-btn">🗑️ Tüm Verileri Sıfırla</button>
         </div>
       </div>
@@ -800,6 +875,8 @@
   <script src="js/subjects.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script type="module" src="js/firebase-auth.js"></script>
   <script src="js/pwa.js"></script>
   <script src="js/app.js"></script>
 </body>

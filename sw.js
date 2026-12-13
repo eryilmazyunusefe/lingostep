@@ -2,7 +2,7 @@
    LingoStep — Network-First Auto-Updating Service Worker
    ========================================================= */
 
-const SW_VERSION = "1.2.0";
+const SW_VERSION = "1.3.0";
 const CACHE_NAME = "lingostep-v" + SW_VERSION;
 
 const CORE_ASSETS = [
@@ -15,12 +15,20 @@ const CORE_ASSETS = [
   "./js/subjects.js",
   "./js/speech.js",
   "./js/storage.js",
+  "./js/firebase-config.js",
+  "./js/firebase-auth.js",
   "./js/pwa.js",
   "./js/app.js",
   "./assets/icon.svg",
   "./assets/icon-192.png",
   "./assets/icon-512.png"
 ];
+
+const CACHEABLE_CDN_HOSTS = new Set([
+  "fonts.googleapis.com",
+  "fonts.gstatic.com",
+  "www.gstatic.com"
+]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -110,7 +118,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cross-origin (e.g., Google Fonts): Network-First with optional cache fallback
+  // Cross-origin: only cache static CDN assets (fonts & Firebase SDK); never intercept Auth/Firestore APIs
+  if (!CACHEABLE_CDN_HOSTS.has(url.hostname)) {
+    return;
+  }
+
   event.respondWith(
     fetch(req)
       .then((networkRes) => {
